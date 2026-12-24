@@ -19,8 +19,8 @@ few things:
 
 - **Printer:** blocks that face a direction are placed only when you stand on the side that gives that facing (it
   looks where a player really could). In survival it takes blocks from the hotbar, as the original does.
-- **Overlay:** chests, signs and banners show as coloured boxes instead of their models, and at most 12,000 ghost
-  blocks are drawn at once.
+- **Overlay:** chests, signs and banners show as coloured boxes instead of their models, and the overlay shares the
+  view's drawing budget with other mods, so a very large schematic is drawn nearest-first, a part at a time.
 - **Default keys:** F7 menu, End rendering, Insert printer, Delete material list, `\` move mode, PgUp/PgDn/Home
   layers (the original's M, V, K, J and N clash with maps, voice chat and other mods). All can be changed in
   Options › Controls.
