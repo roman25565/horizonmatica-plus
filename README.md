@@ -3,7 +3,7 @@
 The same mod as [Horizonmatica](https://github.com/keksi2k/horizonmatica) by **keksi2k**
 ([registry page](https://playhorizon.dev/mods/horizonmatica)), rewritten to use only Horizon's public mod API, so it
 runs on newer Horizon builds (Minecraft: Java Edition 26.4.1; built against `fe2aeab`, checked on Nightly 2026-12-24,
-`ee172b7`). Mod id: `horizonmatica_plus`, version 0.6.2, mod API 0.2.
+`ee172b7`). Mod id: `horizonmatica_plus`, version 0.6.3, mod API 0.2.
 
 Load `.litematic` schematics as a ghost overlay, check what is built against them, save areas, see the material list,
 and let the printer place blocks for you.

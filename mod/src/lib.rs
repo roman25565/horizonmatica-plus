@@ -28,7 +28,7 @@ use mod_api::{
 use world::World;
 
 pub const ID: &str = "horizonmatica_plus";
-pub const VERSION: &str = "0.6.1";
+pub const VERSION: &str = "0.6.3";
 /// The data version of the game the mod is made for (26.4.1), written into saved files.
 pub const DATA_VERSION: i32 = 5141;
 
@@ -47,6 +47,19 @@ pub fn set_pace(ticks: u32) {
 
 pub(crate) fn pace() -> u32 {
     PACE.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+static LOCKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// For other mods (a perk gate): while locked the mod is out of the game. The selection tool,
+/// easy place, the printer, the wheel and the raw keys do nothing and leave the clicks to the
+/// game, and nothing of it is drawn (no schematic, no area box, no info box).
+pub fn set_locked(locked: bool) {
+    LOCKED.store(locked, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub(crate) fn locked() -> bool {
+    LOCKED.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 #[derive(Default)]
@@ -100,6 +113,8 @@ impl Hooks for Mod {
         } else {
             Vec::new()
         };
+        // Locked: the clicks are taken (they would wait for the unlock) and dropped.
+        let pressed = if locked() { Vec::new() } else { pressed };
         {
             let w = World::new(&*host);
             runtime::tick(&w);
@@ -118,7 +133,9 @@ impl Hooks for Mod {
             runtime::say(&tr!("chat.menu_blocked"));
         }
         overlay::tick(&World::new(&*host));
-        hands::tick(&mut hands::ClientHands::new(host));
+        if !locked() {
+            hands::tick(&mut hands::ClientHands::new(host));
+        }
         flush(host);
     }
 
@@ -143,6 +160,9 @@ impl Hooks for Mod {
     }
 
     fn submit_custom_geometry(&self, host: &dyn ClientHost, event: &mut SubmitCustomGeometryEvent<'_>) {
+        if locked() {
+            return;
+        }
         overlay::draw(host, event.view.camera, event.draw);
     }
 
@@ -151,7 +171,7 @@ impl Hooks for Mod {
     }
 
     fn input_key(&self, host: &mut dyn ClientHost, event: &mut InputKeyEvent<'_>) {
-        if event.action != KeyAction::Press || !host.playing() {
+        if event.action != KeyAction::Press || !host.playing() || locked() {
             return;
         }
         runtime::raw_key(&World::new(&*host), event.key, event.modifiers);
@@ -159,7 +179,7 @@ impl Hooks for Mod {
     }
 
     fn mouse_scrolling(&self, host: &mut dyn ClientHost, event: &mut MouseScrollingEvent) -> Flow {
-        if !host.playing() {
+        if !host.playing() || locked() {
             return Flow::Continue;
         }
         let taken = runtime::wheel(&World::new(&*host), event.scroll[1] as f32, event.modifiers);
@@ -168,7 +188,7 @@ impl Hooks for Mod {
     }
 
     fn mouse_button_pre(&self, host: &mut dyn ClientHost, event: &mut MouseButtonPreEvent) -> Flow {
-        if event.pressed && !host.playing() {
+        if event.pressed && (!host.playing() || locked()) {
             return Flow::Continue;
         }
         let taken = runtime::mouse(&World::new(&*host), event.button, event.pressed, event.modifiers);
@@ -245,7 +265,7 @@ impl Hooks for Mod {
 
     fn gui_render_post(&self, host: &dyn ClientHost, event: &mut GuiRenderPostEvent<'_>) {
         // Hidden behind the menu (it would draw over it).
-        if event.gui_hidden || menu_open(host) {
+        if event.gui_hidden || menu_open(host) || locked() {
             return;
         }
         let w = World::new(host);
